@@ -77,7 +77,12 @@ export function LangSwitcher() {
             <span style={{ color: '#fff' }}>{LOCALE_LABELS[l]}</span>
           ) : (
             // 全画面の再読込で確実に言語を切り替える（クライアント遷移ではなく通常のリンク）
-            <a href={hrefFor(l)} style={{ color: '#9ca3af', textDecoration: 'none' }}>{LOCALE_LABELS[l]}</a>
+            // 押した言語を Cookie に記憶（次回、言語なしURLを開いたときにその言語へ移す。JPを押すと記憶を解除）
+            <a
+              href={hrefFor(l)}
+              onClick={() => { document.cookie = `lw_locale=${l}; path=/; max-age=31536000; samesite=lax` }}
+              style={{ color: '#9ca3af', textDecoration: 'none' }}
+            >{LOCALE_LABELS[l]}</a>
           )}
         </span>
       ))}

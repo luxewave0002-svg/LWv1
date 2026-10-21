@@ -38,6 +38,7 @@ The global color tokens (`--background`, `--foreground`) and font tokens (`--fon
 - URL: `/en/…` `/fr/…` `/de/…`（日本語は接頭辞なし）。`proxy.ts` が接頭辞を外して内部転送し、言語を `x-lw-locale` ヘッダーで渡す。`/admin`・`/api` は日本語のみ（言語付きURLは言語なしへリダイレクト）。
 - 翻訳は「日本語の原文をキーにした辞書」方式: `lib/i18n/dict-en.ts` / `dict-fr.ts` / `dict-de.ts`。画面側は `const t = useT()` → `t('日本語')`、変数は `t('{n}名', { n })`。
   リンクは `const lp = useLP()` → `lp('/partner')` で言語を引き継ぐ（`/admin` `/api` は変換されない）。日付は `useDateLocale()`。
+- 言語の記憶: 言語付きURLを開くと Cookie `lw_locale` に保存し、言語なしURL（GETのページ表示）を開くとその言語のURLへ307で移す。切替リンクを押すと Cookie を更新（JPを押すと `ja` になり移動しない）。`proxy.ts` と `lib/i18n/client.tsx` の LangSwitcher。
 - APIが返す日本語のエラー文は、画面側で `t(data.error)` を通して翻訳する（APIは日本語のまま）。
 - 日本語文言を足したら、3つの辞書すべてに訳を足し、`node scripts/check-i18n.mjs` で抜けを確認する。
 - 言語を増やす: `lib/i18n/config.ts` の `LOCALES` / `LOCALE_LABELS` / `DATE_LOCALES` / `DICTS`、`proxy.ts` の正規表現とmatcher、辞書ファイルを追加。
