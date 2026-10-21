@@ -42,3 +42,8 @@ The global color tokens (`--background`, `--foreground`) and font tokens (`--fon
 - 日本語文言を足したら、3つの辞書すべてに訳を足し、`node scripts/check-i18n.mjs` で抜けを確認する。
 - 言語を増やす: `lib/i18n/config.ts` の `LOCALES` / `LOCALE_LABELS` / `DATE_LOCALES` / `DICTS`、`proxy.ts` の正規表現とmatcher、辞書ファイルを追加。
 - `npm run build` はGoogle Fontsの取得が必要（ネットワーク制限のある環境では失敗する）。
+
+## Supabase keep-alive
+
+- Supabase無料プランは「DB利用が少ない状態が7日続く」と自動休止される。`vercel.json` の Cron が毎日 03:00 UTC に `/api/keepalive` を呼び、`prisma.user.count()` で実際にテーブルを1回読む（データは返さない）。
+- 効果の実測は未確認（休止が止まるかは数日運用して確認）。休止したらSupabaseダッシュボードの Resume project、または Supabase MCP の restore_project で再開する。
