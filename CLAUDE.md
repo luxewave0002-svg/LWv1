@@ -32,3 +32,13 @@ The global color tokens (`--background`, `--foreground`) and font tokens (`--fon
 **Fonts:** Geist Sans and Geist Mono are loaded from `next/font/google` in `app/layout.tsx` and injected as CSS variables on `<html>`. Reference them via `font-sans` / `font-mono` Tailwind utilities or the CSS variables directly.
 
 **TypeScript:** Strict mode is enabled. `moduleResolution` is `bundler`.
+
+## Internationalization (en / fr / de)
+
+- URL: `/en/…` `/fr/…` `/de/…`（日本語は接頭辞なし）。`proxy.ts` が接頭辞を外して内部転送し、言語を `x-lw-locale` ヘッダーで渡す。`/admin`・`/api` は日本語のみ（言語付きURLは言語なしへリダイレクト）。
+- 翻訳は「日本語の原文をキーにした辞書」方式: `lib/i18n/dict-en.ts` / `dict-fr.ts` / `dict-de.ts`。画面側は `const t = useT()` → `t('日本語')`、変数は `t('{n}名', { n })`。
+  リンクは `const lp = useLP()` → `lp('/partner')` で言語を引き継ぐ（`/admin` `/api` は変換されない）。日付は `useDateLocale()`。
+- APIが返す日本語のエラー文は、画面側で `t(data.error)` を通して翻訳する（APIは日本語のまま）。
+- 日本語文言を足したら、3つの辞書すべてに訳を足し、`node scripts/check-i18n.mjs` で抜けを確認する。
+- 言語を増やす: `lib/i18n/config.ts` の `LOCALES` / `LOCALE_LABELS` / `DATE_LOCALES` / `DICTS`、`proxy.ts` の正規表現とmatcher、辞書ファイルを追加。
+- `npm run build` はGoogle Fontsの取得が必要（ネットワーク制限のある環境では失敗する）。

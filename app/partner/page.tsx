@@ -7,6 +7,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
+import { useT, useLP, useDateLocale } from '@/lib/i18n/client'
 
 type Referral = {
   id: string
@@ -66,43 +67,46 @@ function IconMenu({ active }: { active: boolean }) {
 
 // ─── Points ───────────────────────────────────────────────
 function PointsCard({ points }: { points: number }) {
+  const t = useT()
   return (
     <div className="bg-gradient-to-r from-lw-gold/10 to-lw-teal/10 border border-lw-gold/20 rounded-2xl p-5">
-      <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em]">保有ポイント</p>
+      <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em]">{t('保有ポイント')}</p>
       <div className="flex items-baseline gap-1.5 mt-1.5">
         <span className="text-5xl font-sans font-light tracking-tight text-lw-gold leading-none">{points}</span>
         <span className="text-lw-gold/70 text-lg font-sans font-light leading-none">pt</span>
       </div>
       <div className="w-8 h-px bg-lw-gold/25 my-2.5" />
-      <p className="text-lw-text-tertiary text-[10px]">紹介した方の登録・プラン加入で貯まります</p>
+      <p className="text-lw-text-tertiary text-[10px]">{t('紹介した方の登録・プラン加入で貯まります')}</p>
     </div>
   )
 }
 
-function pointLabel(entry: PointEntry) {
-  const who = entry.sourceUser?.name ?? 'メンバー'
-  if (entry.type === 'referral_signup') return `${who} さんが登録`
-  if (entry.type === 'referral_purchase') return `${who} さんが有料プランに加入`
-  return entry.description ?? 'ポイント付与'
+function pointLabel(entry: PointEntry, t: (ja: string, vars?: Record<string, string | number>) => string) {
+  const who = entry.sourceUser?.name ?? t('メンバー')
+  if (entry.type === 'referral_signup') return t('{who} さんが登録', { who })
+  if (entry.type === 'referral_purchase') return t('{who} さんが有料プランに加入', { who })
+  return entry.description ?? t('ポイント付与')
 }
 
 function PointHistoryCard({ history }: { history: PointEntry[] }) {
+  const dateLocale = useDateLocale()
+  const t = useT()
   return (
     <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10">
       <h2 className="text-lw-text-primary text-sm font-medium mb-3">
-        ポイント履歴{' '}
-        <span className="text-lw-text-tertiary font-normal">({history.length}件)</span>
+        {t('ポイント履歴')}{' '}
+        <span className="text-lw-text-tertiary font-normal">({t('{n}件', { n: history.length })})</span>
       </h2>
       {history.length === 0 ? (
-        <p className="text-lw-text-tertiary text-sm">まだポイントの獲得はありません</p>
+        <p className="text-lw-text-tertiary text-sm">{t('まだポイントの獲得はありません')}</p>
       ) : (
         <div className="space-y-3">
           {history.map((e) => (
             <div key={e.id} className="flex items-center justify-between py-1 border-b border-lw-gold/5 last:border-0">
               <div className="min-w-0 pr-3">
-                <div className="text-lw-text-primary text-sm font-medium truncate">{pointLabel(e)}</div>
+                <div className="text-lw-text-primary text-sm font-medium truncate">{pointLabel(e, t)}</div>
                 <div className="text-lw-text-tertiary text-xs">
-                  {new Date(e.createdAt).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                  {new Date(e.createdAt).toLocaleString(dateLocale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
               <span className="flex-shrink-0 bg-lw-gold-muted/30 text-lw-gold text-xs px-2.5 py-1 rounded-full border border-lw-gold-muted font-medium">
@@ -118,8 +122,11 @@ function PointHistoryCard({ history }: { history: PointEntry[] }) {
 
 // ─── Mobile Screens ───────────────────────────────────────
 function MobileHome({ stats, session, qrDataUrl }: { stats: Stats; session: any; qrDataUrl: string }) {
+  const t = useT()
+  const lp = useLP()
+  const dateLocale = useDateLocale()
   const [copied, setCopied] = useState(false)
-  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/login?invite=${stats.referralCode}`
+  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${lp('/login')}?invite=${stats.referralCode}`
 
   function copyUrl() {
     navigator.clipboard.writeText(inviteUrl)
@@ -131,23 +138,23 @@ function MobileHome({ stats, session, qrDataUrl }: { stats: Stats; session: any;
     <div className="space-y-4 px-4 pt-4 pb-24">
       {/* Greeting */}
       <div>
-        <p className="text-lw-text-tertiary text-xs tracking-[0.1em] uppercase">おかえりなさい</p>
+        <p className="text-lw-text-tertiary text-xs tracking-[0.1em] uppercase">{t('おかえりなさい')}</p>
         <h1 className="text-xl font-medium text-lw-text-primary mt-0.5">{session?.user?.name ?? session?.user?.email}</h1>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 text-center">
-          <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-1">直接</p>
+          <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-1">{t('直接')}</p>
           <div className="text-5xl font-sans font-light tracking-tight text-lw-gold leading-none">{stats.directCount}</div>
           <div className="w-8 h-px bg-lw-gold/25 mx-auto my-2" />
-          <div className="text-lw-text-tertiary text-[10px]">名を招待</div>
+          <div className="text-lw-text-tertiary text-[10px]">{t('名を招待')}</div>
         </div>
         <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 text-center">
-          <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-1">総計</p>
+          <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-1">{t('総計')}</p>
           <div className="text-5xl font-sans font-light tracking-tight text-lw-teal leading-none">{stats.totalCount}</div>
           <div className="w-8 h-px bg-lw-teal/25 mx-auto my-2" />
-          <div className="text-lw-text-tertiary text-[10px]">名のメンバー</div>
+          <div className="text-lw-text-tertiary text-[10px]">{t('名のメンバー')}</div>
         </div>
       </div>
 
@@ -157,7 +164,7 @@ function MobileHome({ stats, session, qrDataUrl }: { stats: Stats; session: any;
       {/* Quick invite */}
       <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lw-text-primary text-sm font-medium">招待リンク</h2>
+          <h2 className="text-lw-text-primary text-sm font-medium">{t('招待リンク')}</h2>
           <span className="bg-lw-gold-muted/30 text-lw-gold font-mono px-3 py-1 rounded-full text-xs border border-lw-gold-muted">
             {stats.referralCode}
           </span>
@@ -169,22 +176,22 @@ function MobileHome({ stats, session, qrDataUrl }: { stats: Stats; session: any;
           onClick={copyUrl}
           className="w-full bg-lw-gold hover:bg-lw-gold-mid active:bg-lw-gold-muted text-lw-void py-3 rounded-xl text-sm font-semibold transition-colors"
         >
-          {copied ? '✓ コピー済み' : 'URLをコピー'}
+          {copied ? t('✓ コピー済み') : t('URLをコピー')}
         </button>
       </div>
 
       {/* Invite list preview */}
       {stats.referrals.length > 0 && (
         <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10">
-          <h2 className="text-lw-text-primary text-sm font-medium mb-3">招待したメンバー</h2>
+          <h2 className="text-lw-text-primary text-sm font-medium mb-3">{t('招待したメンバー')}</h2>
           <div className="space-y-3">
             {stats.referrals.slice(0, 3).map((r) => (
               <div key={r.id} className="flex items-center justify-between">
                 <div>
                   <div className="text-lw-text-primary text-sm font-medium">{r.name ?? r.email}</div>
-                  <div className="text-lw-text-tertiary text-xs">{new Date(r.createdAt).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })} 登録</div>
+                  <div className="text-lw-text-tertiary text-xs">{t('{date} 登録', { date: new Date(r.createdAt).toLocaleString(dateLocale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) })}</div>
                 </div>
-                <span className="bg-lw-teal-muted/40 text-lw-teal text-xs px-2 py-1 rounded-full border border-lw-teal-mid/50">登録済</span>
+                <span className="bg-lw-teal-muted/40 text-lw-teal text-xs px-2 py-1 rounded-full border border-lw-teal-mid/50">{t('登録済')}</span>
               </div>
             ))}
           </div>
@@ -198,8 +205,11 @@ function MobileHome({ stats, session, qrDataUrl }: { stats: Stats; session: any;
 }
 
 function MobileInvite({ stats, qrDataUrl }: { stats: Stats; qrDataUrl: string }) {
+  const dateLocale = useDateLocale()
+  const t = useT()
+  const lp = useLP()
   const [copied, setCopied] = useState(false)
-  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/login?invite=${stats.referralCode}`
+  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${lp('/login')}?invite=${stats.referralCode}`
 
   function copyUrl() {
     navigator.clipboard.writeText(inviteUrl)
@@ -209,26 +219,26 @@ function MobileInvite({ stats, qrDataUrl }: { stats: Stats; qrDataUrl: string })
 
   return (
     <div className="space-y-4 px-4 pt-4 pb-24">
-      <h1 className="text-xl font-medium text-lw-text-primary">招待する</h1>
+      <h1 className="text-xl font-medium text-lw-text-primary">{t('招待する')}</h1>
 
       {qrDataUrl && (
         <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 flex flex-col items-center gap-4">
-          <p className="text-lw-text-tertiary text-xs tracking-[0.06em] uppercase">QRコードをスキャン</p>
+          <p className="text-lw-text-tertiary text-xs tracking-[0.06em] uppercase">{t('QRコードをスキャン')}</p>
           <div className="bg-white p-3 rounded-2xl">
-            <img src={qrDataUrl} alt="QRコード" width={200} height={200} loading="eager" style={{ display: 'block' }} />
+            <img src={qrDataUrl} alt={t('QRコード')} width={200} height={200} loading="eager" style={{ display: 'block' }} />
           </div>
           <a
             href={qrDataUrl}
             download="invite-qr.png"
             className="w-full bg-lw-raised border border-lw-gold/15 hover:border-lw-gold/30 text-lw-text-secondary py-3 rounded-xl text-sm font-medium text-center transition-colors"
           >
-            QRコードをダウンロード
+            {t('QRコードをダウンロード')}
           </a>
         </div>
       )}
 
       <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 space-y-3">
-        <p className="text-lw-text-tertiary text-xs tracking-[0.06em] uppercase">招待URLを共有</p>
+        <p className="text-lw-text-tertiary text-xs tracking-[0.06em] uppercase">{t('招待URLを共有')}</p>
         <div className="bg-lw-raised rounded-xl px-4 py-3 text-xs text-lw-text-secondary font-mono break-all border border-lw-gold/5">
           {inviteUrl}
         </div>
@@ -236,28 +246,28 @@ function MobileInvite({ stats, qrDataUrl }: { stats: Stats; qrDataUrl: string })
           onClick={copyUrl}
           className="w-full bg-lw-gold hover:bg-lw-gold-mid active:bg-lw-gold-muted text-lw-void py-4 rounded-xl font-bold text-base transition-colors"
         >
-          {copied ? '✓ コピーしました' : 'URLをコピー'}
+          {copied ? t('✓ コピーしました') : t('URLをコピー')}
         </button>
       </div>
 
       <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10">
         <h2 className="text-lw-text-primary text-sm font-medium mb-3">
-          招待したメンバー一覧{' '}
-          <span className="text-lw-text-tertiary font-normal">({stats.referrals.length}件)</span>
+          {t('招待したメンバー一覧')}{' '}
+          <span className="text-lw-text-tertiary font-normal">({t('{n}件', { n: stats.referrals.length })})</span>
         </h2>
         {stats.referrals.length === 0 ? (
-          <p className="text-lw-text-tertiary text-sm">まだ誰も招待していません</p>
+          <p className="text-lw-text-tertiary text-sm">{t('まだ誰も招待していません')}</p>
         ) : (
           <div className="space-y-3">
             {stats.referrals.map((r) => (
               <div key={r.id} className="flex items-center justify-between py-1 border-b border-lw-gold/5 last:border-0">
                 <div>
-                  <div className="text-lw-text-primary text-sm font-medium">{r.name ?? <span className="text-lw-text-tertiary">名前未設定</span>}</div>
+                  <div className="text-lw-text-primary text-sm font-medium">{r.name ?? <span className="text-lw-text-tertiary">{t('名前未設定')}</span>}</div>
                   <div className="text-lw-text-tertiary text-xs">{r.email}</div>
                 </div>
                 <div className="text-right">
-                  <span className="bg-lw-teal-muted/40 text-lw-teal text-xs px-2.5 py-1 rounded-full border border-lw-teal-mid/50">登録済</span>
-                  <div className="text-lw-text-tertiary text-xs mt-1">{new Date(r.createdAt).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
+                  <span className="bg-lw-teal-muted/40 text-lw-teal text-xs px-2.5 py-1 rounded-full border border-lw-teal-mid/50">{t('登録済')}</span>
+                  <div className="text-lw-text-tertiary text-xs mt-1">{new Date(r.createdAt).toLocaleString(dateLocale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
               </div>
             ))}
@@ -269,9 +279,11 @@ function MobileInvite({ stats, qrDataUrl }: { stats: Stats; qrDataUrl: string })
 }
 
 function MobileMenuTab({ session }: { session: any }) {
+  const t = useT()
+  const lp = useLP()
   return (
     <div className="space-y-3 px-4 pt-4 pb-24">
-      <h1 className="text-xl font-medium text-lw-text-primary">メニュー</h1>
+      <h1 className="text-xl font-medium text-lw-text-primary">{t('メニュー')}</h1>
       <div className="bg-lw-surface rounded-2xl p-5 border border-lw-gold/10 space-y-1">
         <div className="flex items-center gap-3 pb-4 border-b border-lw-gold/10 mb-2">
           <div className="w-12 h-12 rounded-full bg-lw-gold flex items-center justify-center text-lw-void font-bold text-xl">
@@ -284,27 +296,27 @@ function MobileMenuTab({ session }: { session: any }) {
         </div>
         {session?.user?.role === 'admin' && (
           <a href="/admin" className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
-            <span className="text-red-400 font-medium">管理者パネル</span>
+            <span className="text-red-400 font-medium">{t('管理者パネル')}</span>
             <span className="text-lw-text-tertiary">›</span>
           </a>
         )}
-        <a href={`/tree?userId=${session?.user?.id}`} className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
-          <span className="text-lw-text-secondary">招待ツリーを見る</span>
+        <a href={lp(`/tree?userId=${session?.user?.id}`)} className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
+          <span className="text-lw-text-secondary">{t('招待ツリーを見る')}</span>
           <span className="text-lw-text-tertiary">›</span>
         </a>
-        <a href="/invite" className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
-          <span className="text-lw-text-secondary">招待コード管理</span>
+        <a href={lp('/invite')} className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
+          <span className="text-lw-text-secondary">{t('招待コード管理')}</span>
           <span className="text-lw-text-tertiary">›</span>
         </a>
-        <a href="/account" className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
-          <span className="text-lw-text-secondary">アカウント設定</span>
+        <a href={lp('/account')} className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors">
+          <span className="text-lw-text-secondary">{t('アカウント設定')}</span>
           <span className="text-lw-text-tertiary">›</span>
         </a>
         <button
-          onClick={() => signOut({ callbackUrl: '/login' })}
+          onClick={() => signOut({ callbackUrl: lp('/login') })}
           className="flex items-center justify-between w-full px-3 py-3.5 rounded-xl hover:bg-lw-gold/10 transition-colors"
         >
-          <span className="text-lw-text-tertiary">ログアウト</span>
+          <span className="text-lw-text-tertiary">{t('ログアウト')}</span>
           <span className="text-lw-text-tertiary">›</span>
         </button>
       </div>
@@ -314,8 +326,11 @@ function MobileMenuTab({ session }: { session: any }) {
 
 // ─── Desktop View ─────────────────────────────────────────
 function DesktopView({ stats, session, qrDataUrl }: { stats: Stats; session: any; qrDataUrl: string }) {
+  const dateLocale = useDateLocale()
+  const t = useT()
+  const lp = useLP()
   const [copied, setCopied] = useState(false)
-  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/login?invite=${stats.referralCode}`
+  const inviteUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${lp('/login')}?invite=${stats.referralCode}`
 
   function copyUrl() {
     navigator.clipboard.writeText(inviteUrl)
@@ -329,36 +344,36 @@ function DesktopView({ stats, session, qrDataUrl }: { stats: Stats; session: any
         <div className="flex items-center justify-between">
           <div>
             <Image src="/logo.png" alt="LUXE WAVE" width={128} height={32} className="h-8 w-auto select-none" />
-            <p className="text-lw-text-tertiary text-xs tracking-[0.08em] mt-1">パートナーダッシュボード</p>
+            <p className="text-lw-text-tertiary text-xs tracking-[0.08em] mt-1">{t('パートナーダッシュボード')}</p>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-lw-text-secondary text-sm">{session?.user?.name ?? session?.user?.email}</span>
             {session?.user?.role === 'admin' && (
               <a href="/admin" className="text-xs px-3 py-1.5 rounded-lg bg-red-900/40 text-red-400 border border-red-800 hover:bg-red-900/60 transition-colors">
-                管理者パネル
+                {t('管理者パネル')}
               </a>
             )}
             <a
-              href="/account"
+              href={lp('/account')}
               className="text-xs px-3 py-1.5 rounded-lg border border-lw-gold/10 text-lw-text-secondary hover:border-lw-gold/20 hover:text-lw-text-primary transition-colors"
             >
-              アカウント設定
+              {t('アカウント設定')}
             </a>
             <button
-              onClick={() => signOut({ callbackUrl: '/login' })}
+              onClick={() => signOut({ callbackUrl: lp('/login') })}
               className="text-xs px-3 py-1.5 rounded-lg border border-lw-gold/10 text-lw-text-secondary hover:border-lw-gold/20 hover:text-lw-text-primary transition-colors"
             >
-              ログアウト
+              {t('ログアウト')}
             </button>
           </div>
         </div>
 
         <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10">
-          <h2 className="text-xs font-medium text-lw-text-secondary mb-4 tracking-[0.08em] uppercase">あなたの招待リンク</h2>
+          <h2 className="text-xs font-medium text-lw-text-secondary mb-4 tracking-[0.08em] uppercase">{t('あなたの招待リンク')}</h2>
           <div className="flex gap-4 items-start">
             <div className="flex-1 space-y-3">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-lw-text-tertiary uppercase tracking-wider">招待コード</span>
+                <span className="text-xs text-lw-text-tertiary uppercase tracking-wider">{t('招待コード')}</span>
                 <span className="bg-lw-gold-muted/30 text-lw-gold font-mono px-3 py-1 rounded-full text-sm border border-lw-gold-muted">
                   {stats.referralCode}
                 </span>
@@ -368,21 +383,21 @@ function DesktopView({ stats, session, qrDataUrl }: { stats: Stats; session: any
               </div>
               <div className="flex gap-3">
                 <button onClick={copyUrl} className="bg-lw-gold hover:bg-lw-gold-mid text-lw-void px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                  {copied ? '✓ コピー済み' : 'URLをコピー'}
+                  {copied ? t('✓ コピー済み') : t('URLをコピー')}
                 </button>
               </div>
             </div>
             {qrDataUrl && (
               <div className="flex-shrink-0 flex flex-col items-center gap-2">
                 <div className="bg-white p-2 rounded-xl">
-                  <img src={qrDataUrl} alt="QRコード" width={160} height={160} loading="eager" style={{ display: 'block' }} />
+                  <img src={qrDataUrl} alt={t('QRコード')} width={160} height={160} loading="eager" style={{ display: 'block' }} />
                 </div>
                 <a
                   href={qrDataUrl}
                   download="invite-qr.png"
                   className="text-xs text-lw-text-tertiary hover:text-lw-text-primary border border-lw-gold/10 hover:border-lw-gold/25 px-3 py-1.5 rounded-lg transition-colors w-full text-center"
                 >
-                  ダウンロード
+                  {t('ダウンロード')}
                 </a>
               </div>
             )}
@@ -391,49 +406,49 @@ function DesktopView({ stats, session, qrDataUrl }: { stats: Stats; session: any
 
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10 text-center">
-            <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-2">直接招待</p>
+            <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-2">{t('直接招待')}</p>
             <div className="text-5xl font-sans font-light tracking-tight text-lw-gold leading-none">{stats.directCount}</div>
             <div className="w-8 h-px bg-lw-gold/25 mx-auto my-2" />
-            <div className="text-lw-text-tertiary text-xs">名を招待</div>
+            <div className="text-lw-text-tertiary text-xs">{t('名を招待')}</div>
           </div>
           <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10 text-center">
-            <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-2">総配下人数</p>
+            <p className="text-lw-text-tertiary text-[9px] uppercase tracking-[0.18em] mb-2">{t('総配下人数')}</p>
             <div className="text-5xl font-sans font-light tracking-tight text-lw-teal leading-none">{stats.totalCount}</div>
             <div className="w-8 h-px bg-lw-teal/25 mx-auto my-2" />
-            <div className="text-lw-text-tertiary text-xs">名のメンバー</div>
+            <div className="text-lw-text-tertiary text-xs">{t('名のメンバー')}</div>
           </div>
         </div>
 
         <PointsCard points={stats.points ?? 0} />
 
-        <a href={`/tree?userId=${session?.user?.id}`}
+        <a href={lp(`/tree?userId=${session?.user?.id}`)}
           className="block bg-gradient-to-r from-lw-gold/10 to-lw-teal/10 hover:from-lw-gold/15 hover:to-lw-teal/15 border border-lw-gold/20 rounded-2xl p-5 text-center transition-all">
-          <span className="text-lw-gold font-medium text-lg">招待ツリーを見る →</span>
+          <span className="text-lw-gold font-medium text-lg">{t('招待ツリーを見る →')}</span>
         </a>
 
         <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10">
           <h2 className="text-xs font-medium text-lw-text-secondary mb-4 tracking-[0.08em] uppercase">
-            招待したメンバー一覧
-            <span className="ml-2 font-normal text-lw-text-tertiary normal-case">{stats.referrals.length}名</span>
+            {t('招待したメンバー一覧')}
+            <span className="ml-2 font-normal text-lw-text-tertiary normal-case">{t('{n}名', { n: stats.referrals.length })}</span>
           </h2>
           {stats.referrals.length === 0 ? (
-            <p className="text-lw-text-tertiary text-sm">まだ誰も招待していません</p>
+            <p className="text-lw-text-tertiary text-sm">{t('まだ誰も招待していません')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-lw-gold/10 text-lw-text-secondary">
-                    <th className="text-left py-2 pr-4 font-medium">名前</th>
-                    <th className="text-left py-2 pr-4 font-medium">メールアドレス</th>
-                    <th className="text-left py-2 font-medium">登録日</th>
+                    <th className="text-left py-2 pr-4 font-medium">{t('名前')}</th>
+                    <th className="text-left py-2 pr-4 font-medium">{t('メールアドレス')}</th>
+                    <th className="text-left py-2 font-medium">{t('登録日')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {stats.referrals.map((r) => (
                     <tr key={r.id} className="border-b border-lw-gold/5 hover:bg-lw-gold/5 transition-colors">
-                      <td className="py-3 pr-4 text-lw-text-primary font-medium">{r.name ?? <span className="text-lw-text-tertiary">未設定</span>}</td>
+                      <td className="py-3 pr-4 text-lw-text-primary font-medium">{r.name ?? <span className="text-lw-text-tertiary">{t('未設定')}</span>}</td>
                       <td className="py-3 pr-4 text-lw-text-secondary">{r.email}</td>
-                      <td className="py-3 text-lw-text-secondary">{new Date(r.createdAt).toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td className="py-3 text-lw-text-secondary">{new Date(r.createdAt).toLocaleString(dateLocale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -450,6 +465,8 @@ function DesktopView({ stats, session, qrDataUrl }: { stats: Stats; session: any
 
 // ─── Main ─────────────────────────────────────────────────
 export default function PartnerPage() {
+  const t = useT()
+  const lp = useLP()
   const { data: session, status } = useSession()
   const router = useRouter()
   const [stats, setStats] = useState<Stats | null>(null)
@@ -457,8 +474,8 @@ export default function PartnerPage() {
   const [mobileTab, setMobileTab] = useState<'home' | 'invite' | 'tree' | 'menu'>('home')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
-  }, [status, router])
+    if (status === 'unauthenticated') router.push(lp('/login'))
+  }, [status, router, lp])
 
   useEffect(() => {
     if (session?.user?.id) {
@@ -470,16 +487,16 @@ export default function PartnerPage() {
     if (!stats?.referralCode) return
     let cancelled = false
     const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    QRCode.toDataURL(`${origin}/login?invite=${stats.referralCode}`, { width: 220, margin: 1 }).then((url) => {
+    QRCode.toDataURL(`${origin}${lp('/login')}?invite=${stats.referralCode}`, { width: 220, margin: 1 }).then((url) => {
       if (!cancelled) setQrDataUrl(url)
     })
     return () => { cancelled = true }
-  }, [stats?.referralCode])
+  }, [stats?.referralCode, lp])
 
   if (status === 'loading' || !stats) {
     return (
       <div className="min-h-screen bg-lw-void flex items-center justify-center">
-        <div className="text-lw-text-secondary text-lg animate-pulse">読み込み中...</div>
+        <div className="text-lw-text-secondary text-lg animate-pulse">{t('読み込み中...')}</div>
       </div>
     )
   }
@@ -504,10 +521,10 @@ export default function PartnerPage() {
         {mobileTab === 'invite' && <MobileInvite stats={stats} qrDataUrl={qrDataUrl} />}
         {mobileTab === 'tree' && (
           <div className="flex flex-col items-center justify-center gap-4 px-4 pt-12 pb-24">
-            <p className="text-lw-text-secondary text-sm">招待ツリーを確認できます</p>
-            <a href={`/tree?userId=${session?.user?.id}`}
+            <p className="text-lw-text-secondary text-sm">{t('招待ツリーを確認できます')}</p>
+            <a href={lp(`/tree?userId=${session?.user?.id}`)}
               className="bg-lw-gold hover:bg-lw-gold-mid text-lw-void px-8 py-4 rounded-2xl font-bold text-lg transition-colors">
-              ツリーを見る
+              {t('ツリーを見る')}
             </a>
           </div>
         )}
@@ -517,10 +534,10 @@ export default function PartnerPage() {
         <nav className="fixed bottom-0 left-0 right-0 z-20 bg-lw-base/95 backdrop-blur border-t border-lw-gold/10">
           <div className="grid grid-cols-4">
             {[
-              { id: 'home', label: 'ホーム', Icon: IconHome },
-              { id: 'invite', label: '招待', Icon: IconShare },
-              { id: 'tree', label: 'ツリー', Icon: IconTree },
-              { id: 'menu', label: 'メニュー', Icon: IconMenu },
+              { id: 'home', label: t('ホーム'), Icon: IconHome },
+              { id: 'invite', label: t('招待'), Icon: IconShare },
+              { id: 'tree', label: t('ツリー'), Icon: IconTree },
+              { id: 'menu', label: t('メニュー'), Icon: IconMenu },
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}

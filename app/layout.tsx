@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Noto_Sans_JP, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { headers } from "next/headers";
 import { Providers } from "./providers";
+import { isLocale, translate, type Locale } from "@/lib/i18n/config";
+
+// 言語はproxy.tsが /en /fr /de のURLから判定して x-lw-locale ヘッダーで渡す（無ければ日本語）
+async function getLocale(): Promise<Locale> {
+  const v = (await headers()).get("x-lw-locale");
+  return isLocale(v) ? v : "ja";
+}
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -22,27 +30,31 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "LUXE WAVE",
-    template: "%s | LUXE WAVE",
-  },
-  description: "招待制プレミアムパートナーネットワーク",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return {
+    title: {
+      default: "LUXE WAVE",
+      template: "%s | LUXE WAVE",
+    },
+    description: translate(locale, "招待制プレミアムパートナーネットワーク"),
+    robots: { index: false, follow: false },
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
     <html
-      lang="ja"
+      lang={locale}
       className={`${cormorant.variable} ${notoSansJP.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
       </body>
     </html>
   );

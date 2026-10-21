@@ -5,8 +5,11 @@ export const dynamic = 'force-dynamic'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useT, useLP } from '@/lib/i18n/client'
 
 export default function AccountPage() {
+  const t = useT()
+  const lp = useLP()
   const { data: session, status } = useSession()
   const router = useRouter()
   const [current, setCurrent] = useState('')
@@ -17,8 +20,8 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
-  }, [status, router])
+    if (status === 'unauthenticated') router.push(lp('/login'))
+  }, [status, router, lp])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -26,11 +29,11 @@ export default function AccountPage() {
     setDone(false)
 
     if (next !== confirm) {
-      setError('新しいパスワードが一致しません')
+      setError(t('新しいパスワードが一致しません'))
       return
     }
     if (next.length < 8) {
-      setError('新しいパスワードは8文字以上にしてください')
+      setError(t('新しいパスワードは8文字以上にしてください'))
       return
     }
 
@@ -42,7 +45,7 @@ export default function AccountPage() {
     })
     const data = await res.json()
     if (!res.ok) {
-      setError(data.error ?? '変更に失敗しました')
+      setError(t(data.error ?? '変更に失敗しました'))
     } else {
       setDone(true)
       setCurrent('')
@@ -55,7 +58,7 @@ export default function AccountPage() {
   if (status === 'loading') {
     return (
       <div className="min-h-screen bg-lw-void flex items-center justify-center">
-        <div className="text-lw-text-secondary animate-pulse">読み込み中...</div>
+        <div className="text-lw-text-secondary animate-pulse">{t('読み込み中...')}</div>
       </div>
     )
   }
@@ -67,15 +70,15 @@ export default function AccountPage() {
     <div className="min-h-screen bg-lw-void text-lw-text-primary p-6">
       <div className="max-w-md mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-display font-light text-lw-gold">アカウント設定</h1>
+          <h1 className="text-2xl font-display font-light text-lw-gold">{t('アカウント設定')}</h1>
           <p className="text-lw-text-tertiary text-sm mt-1">{session?.user?.email}</p>
         </div>
 
         <form onSubmit={submit} className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10 space-y-4">
-          <h2 className="text-xs font-medium text-lw-text-secondary tracking-[0.08em] uppercase">パスワードの変更</h2>
+          <h2 className="text-xs font-medium text-lw-text-secondary tracking-[0.08em] uppercase">{t('パスワードの変更')}</h2>
 
           <div>
-            <label className="block text-xs text-lw-text-secondary mb-1.5">現在のパスワード</label>
+            <label className="block text-xs text-lw-text-secondary mb-1.5">{t('現在のパスワード')}</label>
             <input
               type="password"
               autoComplete="current-password"
@@ -85,7 +88,7 @@ export default function AccountPage() {
             />
           </div>
           <div>
-            <label className="block text-xs text-lw-text-secondary mb-1.5">新しいパスワード</label>
+            <label className="block text-xs text-lw-text-secondary mb-1.5">{t('新しいパスワード')}</label>
             <input
               type="password"
               autoComplete="new-password"
@@ -93,10 +96,10 @@ export default function AccountPage() {
               onChange={(e) => setNext(e.target.value)}
               className={inputClass}
             />
-            <p className="text-lw-text-tertiary text-[11px] mt-1.5">8文字以上</p>
+            <p className="text-lw-text-tertiary text-[11px] mt-1.5">{t('8文字以上')}</p>
           </div>
           <div>
-            <label className="block text-xs text-lw-text-secondary mb-1.5">新しいパスワード（確認）</label>
+            <label className="block text-xs text-lw-text-secondary mb-1.5">{t('新しいパスワード（確認）')}</label>
             <input
               type="password"
               autoComplete="new-password"
@@ -107,30 +110,30 @@ export default function AccountPage() {
           </div>
 
           {error && <p className="text-red-400 text-sm">{error}</p>}
-          {done && <p className="text-lw-teal text-sm">パスワードを変更しました。</p>}
+          {done && <p className="text-lw-teal text-sm">{t('パスワードを変更しました。')}</p>}
 
           <button
             type="submit"
             disabled={saving}
             className="w-full bg-lw-gold hover:bg-lw-gold-mid disabled:opacity-50 text-lw-void font-semibold py-2.5 rounded-lg transition-colors"
           >
-            {saving ? '変更中...' : 'パスワードを変更'}
+            {saving ? t('変更中...') : t('パスワードを変更')}
           </button>
         </form>
 
         <div className="flex gap-3">
           <a
-            href="/partner"
+            href={lp('/partner')}
             className="flex-1 text-center border border-lw-gold/15 hover:border-lw-gold/30 text-lw-text-secondary hover:text-lw-text-primary px-4 py-2.5 rounded-xl text-sm transition-colors"
           >
-            パートナー画面へ
+            {t('パートナー画面へ')}
           </a>
           {session?.user?.role === 'admin' && (
             <a
               href="/admin"
               className="flex-1 text-center border border-lw-gold/15 hover:border-lw-gold/30 text-lw-text-secondary hover:text-lw-text-primary px-4 py-2.5 rounded-xl text-sm transition-colors"
             >
-              管理者パネルへ
+              {t('管理者パネルへ')}
             </a>
           )}
         </div>

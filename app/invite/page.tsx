@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useT, useLP, useDateLocale } from '@/lib/i18n/client'
 
 type InviteLog = {
   id: string
@@ -15,6 +16,9 @@ type InviteLog = {
 }
 
 export default function InvitePage() {
+  const t = useT()
+  const lp = useLP()
+  const dateLocale = useDateLocale()
   const { data: session, status } = useSession()
   const router = useRouter()
   const [invites, setInvites] = useState<InviteLog[]>([])
@@ -22,8 +26,8 @@ export default function InvitePage() {
   const [newCode, setNewCode] = useState<string | null>(null)
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
-  }, [status, router])
+    if (status === 'unauthenticated') router.push(lp('/login'))
+  }, [status, router, lp])
 
   useEffect(() => {
     if (session) {
@@ -51,32 +55,32 @@ export default function InvitePage() {
     <div className="min-h-screen bg-lw-void text-lw-text-primary p-6">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-display font-light text-lw-gold">招待コード管理</h1>
-          <a href="/partner" className="text-lw-text-secondary hover:text-lw-text-primary text-sm transition-colors">
-            ← ダッシュボードへ
+          <h1 className="text-3xl font-display font-light text-lw-gold">{t('招待コード管理')}</h1>
+          <a href={lp('/partner')} className="text-lw-text-secondary hover:text-lw-text-primary text-sm transition-colors">
+            {t('← ダッシュボードへ')}
           </a>
         </div>
 
         {/* 新規発行 */}
         <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10">
-          <h2 className="text-sm font-medium text-lw-text-secondary mb-4 tracking-[0.04em]">新しい招待コードを発行</h2>
+          <h2 className="text-sm font-medium text-lw-text-secondary mb-4 tracking-[0.04em]">{t('新しい招待コードを発行')}</h2>
           <button
             onClick={generateCode}
             disabled={generating}
             className="bg-lw-gold hover:bg-lw-gold-mid disabled:opacity-50 text-lw-void px-6 py-2.5 rounded-lg font-medium transition-colors"
           >
-            {generating ? '発行中...' : '招待コードを発行する'}
+            {generating ? t('発行中...') : t('招待コードを発行する')}
           </button>
           {newCode && (
             <div className="mt-4 bg-lw-raised border border-lw-gold/40 rounded-lg p-4">
-              <p className="text-xs text-lw-text-tertiary mb-1 tracking-[0.06em] uppercase">新しい招待URL</p>
+              <p className="text-xs text-lw-text-tertiary mb-1 tracking-[0.06em] uppercase">{t('新しい招待URL')}</p>
               <p className="font-mono text-lw-gold break-all text-sm">{newCode}</p>
               <div className="flex gap-3 mt-3">
                 <button
                   onClick={() => navigator.clipboard.writeText(newCode)}
                   className="text-xs bg-lw-gold-muted/30 hover:bg-lw-gold-muted/50 border border-lw-gold-muted text-lw-gold px-3 py-1.5 rounded-lg transition-colors"
                 >
-                  コピー
+                  {t('コピー')}
                 </button>
                 <a
                   href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(newCode)}`}
@@ -84,15 +88,15 @@ export default function InvitePage() {
                   rel="noopener noreferrer"
                   className="text-xs bg-sky-900/50 hover:bg-sky-900 border border-sky-700 text-sky-300 px-3 py-1.5 rounded-lg transition-colors"
                 >
-                  Xでシェア
+                  {t('Xでシェア')}
                 </a>
                 <a
-                  href={`https://line.me/R/msg/text/?${encodeURIComponent(`LUXE WAVEへの招待リンクです\n${newCode}`)}`}
+                  href={`https://line.me/R/msg/text/?${encodeURIComponent(`${t('LUXE WAVEへの招待リンクです')}\n${newCode}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs bg-green-900/50 hover:bg-green-900 border border-green-700 text-green-300 px-3 py-1.5 rounded-lg transition-colors"
                 >
-                  LINEでシェア
+                  {t('LINEでシェア')}
                 </a>
               </div>
             </div>
@@ -102,11 +106,11 @@ export default function InvitePage() {
         {/* 発行済み一覧 */}
         <div className="bg-lw-surface rounded-2xl p-6 border border-lw-gold/10">
           <h2 className="text-sm font-medium text-lw-text-secondary mb-4 tracking-[0.04em]">
-            発行済みコード一覧{' '}
-            <span className="text-lw-text-tertiary font-normal">({invites.length}件)</span>
+            {t('発行済みコード一覧')}{' '}
+            <span className="text-lw-text-tertiary font-normal">({t('{n}件', { n: invites.length })})</span>
           </h2>
           {invites.length === 0 ? (
-            <p className="text-lw-text-tertiary text-sm">まだ招待コードがありません</p>
+            <p className="text-lw-text-tertiary text-sm">{t('まだ招待コードがありません')}</p>
           ) : (
             <div className="space-y-2">
               {invites.map((log) => (
@@ -117,17 +121,17 @@ export default function InvitePage() {
                   <div className="flex items-center gap-4">
                     <span className="font-mono text-lw-gold text-sm">{log.inviteCode}</span>
                     <span className="text-lw-text-tertiary text-xs">
-                      {new Date(log.invitedAt).toLocaleDateString('ja-JP')} 発行
+                      {t('{date} 発行', { date: new Date(log.invitedAt).toLocaleDateString(dateLocale) })}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
                     {log.joinedAt ? (
                       <span className="bg-lw-teal-muted/40 text-lw-teal text-xs px-2 py-0.5 rounded-full border border-lw-teal-mid/50">
-                        {log.invitee?.name ?? '匿名'} 登録済
+                        {t('{name} 登録済', { name: log.invitee?.name ?? t('匿名') })}
                       </span>
                     ) : (
                       <span className="bg-lw-gold-muted/30 text-lw-gold text-xs px-2 py-0.5 rounded-full border border-lw-gold-muted">
-                        未使用
+                        {t('未使用')}
                       </span>
                     )}
                     <button
@@ -136,7 +140,7 @@ export default function InvitePage() {
                       }
                       className="text-xs text-lw-text-tertiary hover:text-lw-text-primary transition-colors"
                     >
-                      コピー
+                      {t('コピー')}
                     </button>
                   </div>
                 </div>

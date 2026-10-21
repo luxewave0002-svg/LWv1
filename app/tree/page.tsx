@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, useRef, useMemo, Suspense } from 'react'
+import { useT, useLP, useDateLocale } from '@/lib/i18n/client'
 
 // ─── Colors ───────────────────────────────────────────────
 
@@ -118,6 +119,8 @@ function edgePath(from: TNode, to: TNode): string {
 // ─── SVG Org-Chart ────────────────────────────────────────
 
 function OrgChart({ root, total }: { root: TNode; total: number }) {
+  const t = useT()
+  const dateLocale = useDateLocale()
   const [sel, setSel] = useState<TNode | null>(null)
 
   const [vb, setVb] = useState({ x: 0, y: 0, w: 1, h: 1 })
@@ -187,7 +190,7 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
         onMouseLeave={onMouseUp}
-        aria-label="招待ネットワーク図"
+        aria-label={t('招待ネットワーク図')}
       >
         {/* Edges */}
         {edges.map((e, i) => {
@@ -218,7 +221,7 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
               onClick={() => setSel(isSel ? null : n)}
               style={{ cursor: 'pointer' }}
               role="button"
-              aria-label={`${n.label}、レベル${n.depth}、直接招待${n.directCount}名`}
+              aria-label={t('{label}、レベル{depth}、直接招待{n}名', { label: n.label, depth: n.depth, n: n.directCount })}
               aria-pressed={isSel}
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && setSel(isSel ? null : n)}
@@ -266,7 +269,7 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
                 textAnchor="middle" fontSize={10} fill={c.light}
                 fontFamily="system-ui" fillOpacity={0.85}
               >
-                {`L${n.depth}${n.directCount > 0 ? `  ·  ${n.directCount}名` : ''}`}
+                {`L${n.depth}${n.directCount > 0 ? `  ·  ${t('{n}名', { n: n.directCount })}` : ''}`}
               </text>
             </g>
           )
@@ -282,7 +285,7 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
         boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
       }}>
         <div style={{ fontSize: 9, fontWeight: 700, color: '#5A5650', letterSpacing: '0.12em', textTransform: 'uppercase' }}>Network</div>
-        {([['総メンバー', total, '#F0EDE8'], ['直接招待', direct, '#4EC9C9'], ['最大深度', `L${maxDepth}`, '#D4A843']] as [string, string|number, string][]).map(([l, v, c]) => (
+        {([[t('総メンバー'), total, '#F0EDE8'], [t('直接招待'), direct, '#4EC9C9'], [t('最大深度'), `L${maxDepth}`, '#D4A843']] as [string, string|number, string][]).map(([l, v, c]) => (
           <div key={l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 32 }}>
             <span style={{ fontSize: 11, color: '#9A9590' }}>{l}</span>
             <span style={{ fontSize: 14, fontWeight: 700, color: c }}>{v}</span>
@@ -327,10 +330,10 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
           </div>
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {([
-              ['レベル', `L${sel.depth}`],
-              ['招待コード', sel.referralCode],
-              ...(sel.joinedAt ? [['登録日', new Date(sel.joinedAt).toLocaleDateString('ja-JP')]] : []),
-              ...(sel.directCount > 0 ? [['直接招待', `${sel.directCount}名`]] : []),
+              [t('レベル'), `L${sel.depth}`],
+              [t('招待コード'), sel.referralCode],
+              ...(sel.joinedAt ? [[t('登録日'), new Date(sel.joinedAt).toLocaleDateString(dateLocale)]] : []),
+              ...(sel.directCount > 0 ? [[t('直接招待'), t('{n}名', { n: sel.directCount })]] : []),
             ] as [string, string][]).map(([lbl, val]) => (
               <div key={lbl} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                 <span style={{ color: '#9A9590', fontSize: 12, flexShrink: 0 }}>{lbl}</span>
@@ -344,7 +347,7 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
       {/* Hint */}
       <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}>
         <span style={{ fontSize: 10, color: 'rgba(240,237,232,0.2)', letterSpacing: '0.06em' }}>
-          ドラッグで移動　/　スクロールで拡大縮小
+          {t('ドラッグで移動　/　スクロールで拡大縮小')}
         </span>
       </div>
     </div>
@@ -354,6 +357,8 @@ function OrgChart({ root, total }: { root: TNode; total: number }) {
 // ─── List view ────────────────────────────────────────────
 
 function ListView({ root }: { root: TNode }) {
+  const dateLocale = useDateLocale()
+  const t = useT()
   const byDepth: Record<number, TNode[]> = {}
   flatten(root).forEach((n) => {
     ;(byDepth[n.depth] ??= []).push(n)
@@ -367,7 +372,7 @@ function ListView({ root }: { root: TNode }) {
           <div key={depth} style={{ borderRadius: 16, border: `1px solid ${c.edge}40`, background: c.dark, overflow: 'hidden' }}>
             <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: `1px solid ${c.edge}30` }}>
               <span style={{ background: c.mid, color: '#fff', fontSize: 12, fontWeight: 700, padding: '2px 10px', borderRadius: 99 }}>L{depth}</span>
-              <span style={{ color: '#F0EDE8', fontSize: 14, fontWeight: 500 }}>{members.length}名</span>
+              <span style={{ color: '#F0EDE8', fontSize: 14, fontWeight: 500 }}>{t('{n}名', { n: members.length })}</span>
             </div>
             {members.map((m) => (
               <div key={m.id} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -383,7 +388,7 @@ function ListView({ root }: { root: TNode }) {
                 </div>
                 {m.joinedAt && (
                   <div style={{ color: '#5A5650', fontSize: 10, flexShrink: 0 }}>
-                    {new Date(m.joinedAt).toLocaleDateString('ja-JP')}
+                    {new Date(m.joinedAt).toLocaleDateString(dateLocale)}
                   </div>
                 )}
               </div>
@@ -412,6 +417,8 @@ function Loading() {
 // ─── Main ─────────────────────────────────────────────────
 
 function TreeView() {
+  const t = useT()
+  const lp = useLP()
   const { data: session, status } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -423,8 +430,8 @@ function TreeView() {
   const [view, setView]       = useState<'graph' | 'list'>('graph')
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.push('/login')
-  }, [status, router])
+    if (status === 'unauthenticated') router.push(lp('/login'))
+  }, [status, router, lp])
 
   useEffect(() => {
     if (!session?.user?.id) return
@@ -451,13 +458,13 @@ function TreeView() {
       {/* Header */}
       <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderBottom: '1px solid rgba(212,168,67,0.08)', background: 'rgba(5,6,15,0.98)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <a href="/partner" style={{ width: 32, height: 32, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(212,168,67,0.10)', color: '#5A5650', textDecoration: 'none' }}>
+          <a href={lp('/partner')} style={{ width: 32, height: 32, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(212,168,67,0.10)', color: '#5A5650', textDecoration: 'none' }}>
             <svg width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
           </a>
           <div>
-            <div style={{ color: '#F0EDE8', fontWeight: 700, fontSize: 14, lineHeight: 1 }}>招待ネットワーク</div>
+            <div style={{ color: '#F0EDE8', fontWeight: 700, fontSize: 14, lineHeight: 1 }}>{t('招待ネットワーク')}</div>
             <div style={{ color: '#5A5650', fontSize: 10, marginTop: 3, letterSpacing: '0.08em' }}>INVITE NETWORK</div>
           </div>
         </div>
@@ -468,7 +475,7 @@ function TreeView() {
               background: view === m ? '#D4A843' : 'rgba(212,168,67,0.03)',
               color: view === m ? '#05060f' : '#5A5650',
             }}>
-              {m === 'graph' ? 'グラフ' : 'リスト'}
+              {m === 'graph' ? t('グラフ') : t('リスト')}
             </button>
           ))}
         </div>
@@ -485,11 +492,11 @@ function TreeView() {
               </svg>
             </div>
             <div>
-              <p style={{ color: '#F0EDE8', fontWeight: 600, marginBottom: 6 }}>まだ招待したユーザーがいません</p>
-              <p style={{ color: '#9A9590', fontSize: 14 }}>招待リンクを共有してネットワークを広げましょう</p>
+              <p style={{ color: '#F0EDE8', fontWeight: 600, marginBottom: 6 }}>{t('まだ招待したユーザーがいません')}</p>
+              <p style={{ color: '#9A9590', fontSize: 14 }}>{t('招待リンクを共有してネットワークを広げましょう')}</p>
             </div>
-            <a href="/partner" style={{ background: '#D4A843', color: '#05060f', padding: '10px 24px', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
-              ダッシュボードへ
+            <a href={lp('/partner')} style={{ background: '#D4A843', color: '#05060f', padding: '10px 24px', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
+              {t('ダッシュボードへ')}
             </a>
           </div>
         ) : view === 'graph' ? (
