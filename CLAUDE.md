@@ -46,5 +46,7 @@ The global color tokens (`--background`, `--foreground`) and font tokens (`--fon
 
 ## Supabase keep-alive
 
-- Supabase無料プランは「DB利用が少ない状態が7日続く」と自動休止される。`vercel.json` の Cron が毎日 03:00 UTC に `/api/keepalive` を呼び、`prisma.user.count()` で実際にテーブルを1回読む（データは返さない）。
-- 効果の実測は未確認（休止が止まるかは数日運用して確認）。休止したらSupabaseダッシュボードの Resume project、または Supabase MCP の restore_project で再開する。
+- Supabase無料プランは「DB利用が少ない状態が7日続く」と自動休止される。`/api/keepalive` は呼ばれるたびに軽い読み取り（users・plans・partner_profiles の件数）を3回行う（データは返さない）。
+- 呼び出し元: `vercel.json` の Cron（毎日 03:00 UTC台。Hobbyは1日1回まで）と `.github/workflows/supabase-keepalive.yml`（6時間ごと）。
+- 2026-12: 1日1回・1クエリの時点ではSupabaseから休止予告メールが届いたため、回数を増やした。効果は数日運用して確認する。
+- 公開リポジトリでは60日間動きがないとGitHubが定期ワークフローを自動停止する。その間もVercel Cronは動く。休止したらSupabaseダッシュボードの Resume project、または Supabase MCP の restore_project で再開する。
